@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Help Me Say Sorry 🐱</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: linear-gradient(135deg, #ffd6e0, #fff1f5);
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .card {
+      background: #fff; width: 95%; max-width: 540px;
+      padding: 26px; border-radius: 24px;
+      box-shadow: 0 22px 45px rgba(0,0,0,.15);
+      text-align: center; position: relative;
+    }
+    h1 { margin: 0 0 8px; color: #e75480; }
+
+    /* Cat */
+    .cat {
+      font-size: 92px; margin: 6px 0;
+      animation: idle 2.6s ease-in-out infinite;
+      user-select: none;
+    }
+    @keyframes idle { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+    .cat.hop { animation: hop .45s ease; }
+    @keyframes hop { 50%{transform:translateY(-10px)} }
+
+    /* Speech bubble */
+    .bubble {
+      margin: 12px auto 8px; max-width: 420px;
+      padding: 16px 18px; background: #fff7fa;
+      border: 1.5px solid #f3a6c8; border-radius: 18px;
+      line-height: 1.6; animation: pop .35s ease;
+    }
+    @keyframes pop { from{opacity:0; transform:scale(.96)} to{opacity:1; transform:scale(1)} }
+
+    /* Game area */
+    .game {
+      margin-top: 12px; min-height: 90px;
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+    }
+    .item {
+      font-size: 34px; cursor: pointer; user-select: none;
+      transition: transform .15s ease;
+    }
+    .item:active { transform: scale(.9); }
+
+    .heart {
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse { 50%{transform:scale(1.15)} }
+
+    .hint { font-size: 13px; opacity: .7; margin-top: 6px; }
+    .hidden { display: none; }
+
+    /* Drag */
+    .draggable { cursor: grab; }
+    .dropzone { outline: 2px dashed #f3a6c8; border-radius: 16px; padding: 10px; }
+
+    /* Hold progress */
+    .hold {
+      width: 120px; height: 10px; background:#ffe5ec; border-radius: 999px;
+      overflow: hidden; margin-top: 6px;
+    }
+    .hold > span {
+      display:block; height:100%; width:0; background:#e75480;
+      transition: width .1s linear;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>Help Me Say Sorry 🐱</h1>
+
+    <div id="cat" class="cat">🐈‍⬛</div>
+    <div id="bubble" class="bubble"></div>
+
+    <div id="game" class="game"></div>
+    <div id="hint" class="hint"></div>
+  </div>
+
+  <script>
+    const messages = [
+      "I want to say this properly, without rushing or brushing things aside.",
+      "I know I upset you, and I understand why. That’s on me.",
+      "I should have listened more carefully instead of reacting the way I did.",
+      "Your feelings matter to me, even when they’re uncomfortable to hear.",
+      "I don’t want to repeat the same mistake. I genuinely want to do better.",
+      "I’m really sorry — and I hope we can talk when you’re ready."
+    ];
+
+    const cat = document.getElementById('cat');
+    const bubble = document.getElementById('bubble');
+    const game = document.getElementById('game');
+    const hint = document.getElementById('hint');
+
+    let step = 0;
+
+    function speak() {
+      bubble.textContent = messages[step];
+      cat.classList.remove('hop'); void cat.offsetWidth; cat.classList.add('hop');
+    }
+
+    function next() {
+      step++;
+      if (step >= messages.length) step = messages.length - 1;
+      render();
+    }
+
+    function render() {
+      speak();
+      game.innerHTML = ''; hint.textContent = '';
+
+      // Step-based mini games
+      if (step === 0) petCat();
+      else if (step === 1) yarnGame();
+      else if (step === 2) fishGame();
+      else if (step === 3) heartTap();
+      else if (step === 4) holdSit();
+      else finalBow();
+    }
+
+    // 1) Pet the cat (tap 3 times)
+    function petCat() {
+      let taps = 0;
+      hint.textContent = "Pet the cat (tap 3 times)";
+      cat.onclick = () => {
+        taps++; cat.classList.add('hop');
+        if (taps >= 3) { cat.onclick = null; next(); }
+      };
+    }
+
+    // 2) Drag yarn to cat
+    function yarnGame() {
+      hint.textContent = "Drag the yarn to the cat";
+      const yarn = document.createElement('div');
+      yarn.textContent = "🧶"; yarn.className = "item draggable";
+      yarn.draggable = true;
+      game.appendChild(yarn);
+      cat.classList.add('dropzone');
+
+      yarn.ondragstart = e => e.dataTransfer.setData('x','y');
+      cat.ondragover = e => e.preventDefault();
+      cat.ondrop = () => { cat.classList.remove('dropzone'); next(); };
+    }
+
+    // 3) Feed fish (tap)
+    function fishGame() {
+      hint.textContent = "Feed the cat";
+      const fish = document.createElement('div');
+      fish.textContent = "🐟"; fish.className = "item";
+      fish.onclick = () => next();
+      game.appendChild(fish);
+    }
+
+    // 4) Tap glowing heart
+    function heartTap() {
+      hint.textContent = "Tap the heart";
+      const heart = document.createElement('div');
+      heart.textContent = "❤️"; heart.className = "item heart";
+      heart.onclick = () => next();
+      game.appendChild(heart);
+    }
+
+    // 5) Sit together (hold 2s)
+    function holdSit() {
+      hint.textContent = "Sit with the cat (hold)";
+      const hold = document.createElement('div');
+      hold.className = 'hold';
+      const bar = document.createElement('span');
+      hold.appendChild(bar);
+      game.appendChild(hold);
+
+      let t = 0, timer;
+      cat.onmousedown = () => {
+        timer = setInterval(() => {
+          t += 5; bar.style.width = t + '%';
+          if (t >= 100) { clearInterval(timer); next(); }
+        }, 100);
+      };
+      document.onmouseup = () => clearInterval(timer);
+    }
+
+    // 6) Final bow
+    function finalBow() {
+      hint.textContent = "The cat bows quietly";
+      cat.textContent = "🙇‍🐈";
+      setTimeout(() => cat.textContent = "🐈‍⬛", 1200);
+    }
+
+    render();
+  </script>
+</body>
+</html>
